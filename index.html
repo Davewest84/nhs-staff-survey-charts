@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NHS Staff Survey — Acute Trust Engagement Rankings Bump Chart</title>
+<style>
+  body { margin: 0; background: #fff; }
+  .chart-container {
+    max-width: 1100px; margin: 0 auto; padding: 24px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  h2 { font-size: 18px; color: #1a1a1a; margin-bottom: 4px; font-weight: 700; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 16px; line-height: 1.4; }
+  .canvas-wrap { position: relative; width: 100%; }
+  canvas { width: 100%; height: auto; cursor: crosshair; }
+  .tooltip {
+    display: none; position: absolute; pointer-events: none;
+    background: rgba(255,255,255,0.97); border: 1px solid #ccc;
+    border-radius: 4px; padding: 8px 12px; font-size: 12px;
+    line-height: 1.5; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    max-width: 320px; z-index: 10;
+  }
+  .legend-section { margin-top: 16px; }
+  .legend-section h4 { font-size: 13px; margin: 0 0 6px 0; font-weight: 700; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 4px 14px;
+    font-size: 11px; color: #333;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 4px; cursor: pointer;
+    opacity: 1; transition: opacity 0.2s; padding: 2px 0;
+  }
+  .legend-item:hover { opacity: 0.7; }
+  .legend-swatch { width: 20px; height: 3px; border-radius: 1px; flex-shrink: 0; }
+  .source { font-size: 11px; color: #999; margin-top: 12px; text-align: right; }
+</style>
+</head>
+<body>
+<div class="chart-container">
+  <h2>Acute trusts: biggest movers in staff engagement ranking (2021-2025)</h2>
+  <p class="subtitle">Rank within 121 acute/acute-community trusts by overall staff engagement score. Top 10 climbers and top 10 fallers highlighted. Rank 1 = highest engagement. Hover to highlight individual trusts.</p>
+  <div class="canvas-wrap">
+    <canvas id="chart" width="1100" height="700"></canvas>
+    <div class="tooltip" id="tooltip"></div>
+  </div>
+  <div class="legend-section">
+    <h4 style="color:#1b7a3f;">&#9650; Biggest climbers</h4>
+    <div class="legend" id="legend-climbers"></div>
+  </div>
+  <div class="legend-section" style="margin-top:10px;">
+    <h4 style="color:#c0392b;">&#9660; Biggest fallers</h4>
+    <div class="legend" id="legend-fallers"></div>
+  </div>
+  <p class="source">Source: NHS Staff Survey benchmark data 2021-2025, nhsstaffsurveys.com. Overall engagement theme score (0-10 scale). Analysis: HSJ.</p>
+</div>
+
+<script>
+var allTrusts = [{"id":"R0A","name":"Manchester University NHS Foundation Trust","ranks":{"2021":78,"2022":96,"2023":84,"2024":69,"2025":64}},{"id":"R0B","name":"South Tyneside and Sunderland NHS Foundation Trust","ranks":{"2021":79,"2022":64,"2023":53,"2024":44,"2025":57}},{"id":"R0D","name":"University Hospitals Dorset NHS Foundation Trust","ranks":{"2021":44,"2022":51,"2023":43,"2024":48,"2025":48}},{"id":"R1F1","name":"Isle of Wight NHS Trust (acute sector)","ranks":{"2021":41,"2022":68,"2023":95,"2024":105,"2025":111}},{"id":"R1H","name":"Barts Health NHS Trust","ranks":{"2021":62,"2022":78,"2023":74,"2024":62,"2025":45}},{"id":"R1K","name":"London North West University Healthcare NHS Trust","ranks":{"2021":52,"2022":60,"2023":49,"2024":34,"2025":36}},{"id":"RA2","name":"Royal Surrey County Hospital NHS Foundation Trust","ranks":{"2021":5,"2022":12,"2023":12,"2024":4,"2025":4}},{"id":"RA7","name":"University Hospitals Bristol and Weston NHS Foundation Trust","ranks":{"2021":37,"2022":37,"2023":18,"2024":16,"2025":13}},{"id":"RA9","name":"Torbay and South Devon NHS Foundation Trust","ranks":{"2021":null,"2022":null,"2023":88,"2024":88,"2025":65}},{"id":"RAE","name":"Bradford Teaching Hospitals NHS Foundation Trust","ranks":{"2021":61,"2022":33,"2023":29,"2024":36,"2025":24}},{"id":"RAJ","name":"Mid and South Essex NHS Foundation Trust","ranks":{"2021":104,"2022":111,"2023":110,"2024":115,"2025":121}},{"id":"RAL","name":"Royal Free London NHS Foundation Trust","ranks":{"2021":null,"2022":null,"2023":null,"2024":null,"2025":33}},{"id":"RAS","name":"The Hillingdon Hospitals NHS Foundation Trust","ranks":{"2021":101,"2022":90,"2023":68,"2024":84,"2025":69}},{"id":"RAX","name":"Kingston and Richmond NHS Foundation Trust","ranks":{"2021":null,"2022":null,"2023":null,"2024":null,"2025":25}},{"id":"RBD","name":"Dorset County Hospital NHS Foundation Trust","ranks":{"2021":15,"2022":21,"2023":21,"2024":25,"2025":27}},{"id":"RBK","name":"Walsall Healthcare NHS Trust","ranks":{"2021":92,"2022":67,"2023":67,"2024":68,"2025":89}},{"id":"RBL","name":"Wirral University Teaching Hospital NHS Foundation Trust","ranks":{"2021":80,"2022":76,"2023":94,"2024":101,"2025":113}},{"id":"RBN","name":"Mersey and West Lancashire Teaching Hospitals NHS Trust","ranks":{"2021":null,"2022":null,"2023":23,"2024":37,"2025":59}},{"id":"RBS","name":"Alder Hey Children's NHS Foundation Trust","ranks":{"2021":10,"2022":7,"2023":7,"2024":5,"2025":10}},{"id":"RBT","name":"Mid Cheshire Hospitals NHS Foundation Trust","ranks":{"2021":18,"2022":16,"2023":11,"2024":15,"2025":22}},{"id":"RC9","name":"Bedfordshire Hospitals NHS Foundation Trust","ranks":{"2021":50,"2022":57,"2023":55,"2024":52,"2025":47}},{"id":"RCB","name":"York and Scarborough Teaching Hospitals NHS Foundation Trust","ranks":{"2021":91,"2022":95,"2023":113,"2024":114,"2025":92}},{"id":"RCD","name":"Harrogate and District NHS Foundation Trust","ranks":{"2021":73,"2022":41,"2023":24,"2024":30,"2025":15}},{"id":"RCF","name":"Airedale NHS Foundation Trust","ranks":{"2021":16,"2022":29,"2023":61,"2024":40,"2025":84}},{"id":"RCU","name":"Sheffield Children's NHS Foundation Trust","ranks":{"2021":17,"2022":8,"2023":8,"2024":6,"2025":7}},{"id":"RCX","name":"The Queen Elizabeth Hospital King's Lynn NHS Foundation Trust","ranks":{"2021":90,"2022":97,"2023":90,"2024":111,"2025":120}},{"id":"RD1","name":"Royal United Hospitals Bath NHS Foundation Trust","ranks":{"2021":26,"2022":23,"2023":22,"2024":42,"2025":50}},{"id":"RD8","name":"Milton Keynes University Hospital NHS Foundation Trust","ranks":{"2021":6,"2022":1,"2023":6,"2024":11,"2025":18}},{"id":"RDE","name":"East Suffolk and North Essex NHS Foundation Trust","ranks":{"2021":81,"2022":82,"2023":65,"2024":66,"2025":82}},{"id":"RDU","name":"Frimley Health NHS Foundation Trust","ranks":{"2021":21,"2022":40,"2023":20,"2024":17,"2025":8}},{"id":"REF","name":"Royal Cornwall Hospitals NHS Trust","ranks":{"2021":83,"2022":92,"2023":85,"2024":100,"2025":117}},{"id":"REM","name":"Liverpool University Hospitals NHS Foundation Trust","ranks":{"2021":103,"2022":104,"2023":104,"2024":92,"2025":96}},{"id":"RF4","name":"Barking, Havering and Redbridge University Hospitals NHS Trust","ranks":{"2021":94,"2022":85,"2023":92,"2024":74,"2025":58}},{"id":"RFF","name":"Barnsley Hospital NHS Foundation Trust","ranks":{"2021":30,"2022":19,"2023":13,"2024":13,"2025":21}},{"id":"RFR","name":"The Rotherham NHS Foundation Trust","ranks":{"2021":84,"2022":65,"2023":34,"2024":51,"2025":29}},{"id":"RFS","name":"Chesterfield Royal Hospital NHS Foundation Trust","ranks":{"2021":12,"2022":11,"2023":9,"2024":29,"2025":56}},{"id":"RGN","name":"North West Anglia NHS Foundation Trust","ranks":{"2021":99,"2022":106,"2023":96,"2024":83,"2025":115}},{"id":"RGP","name":"James Paget University Hospitals NHS Foundation Trust","ranks":{"2021":39,"2022":75,"2023":79,"2024":87,"2025":81}},{"id":"RGR","name":"West Suffolk NHS Foundation Trust","ranks":{"2021":27,"2022":36,"2023":38,"2024":107,"2025":106}},{"id":"RGT","name":"Cambridge University Hospitals NHS Foundation Trust","ranks":{"2021":28,"2022":48,"2023":56,"2024":27,"2025":31}},{"id":"RH5","name":"Somerset NHS Foundation Trust","ranks":{"2021":null,"2022":null,"2023":10,"2024":20,"2025":26}},{"id":"RH8","name":"Royal Devon University Healthcare NHS Foundation Trust","ranks":{"2021":null,"2022":43,"2023":37,"2024":33,"2025":40}},{"id":"RHM","name":"University Hospital Southampton NHS Foundation Trust","ranks":{"2021":8,"2022":9,"2023":27,"2024":22,"2025":61}},{"id":"RHQ","name":"Sheffield Teaching Hospitals NHS Foundation Trust","ranks":{"2021":65,"2022":74,"2023":80,"2024":71,"2025":76}},{"id":"RHU","name":"Portsmouth Hospitals University NHS Trust","ranks":{"2021":55,"2022":81,"2023":89,"2024":104,"2025":87}},{"id":"RHW","name":"Royal Berkshire NHS Foundation Trust","ranks":{"2021":7,"2022":3,"2023":3,"2024":2,"2025":2}},{"id":"RJ1","name":"Guy's and St Thomas' NHS Foundation Trust","ranks":{"2021":4,"2022":10,"2023":25,"2024":8,"2025":3}},{"id":"RJ2","name":"Lewisham and Greenwich NHS Trust","ranks":{"2021":70,"2022":50,"2023":62,"2024":55,"2025":41}},{"id":"RJ6","name":"Croydon Health Services NHS Trust","ranks":{"2021":42,"2022":27,"2023":44,"2024":54,"2025":55}},{"id":"RJ7","name":"St George's University Hospitals NHS Foundation Trust","ranks":{"2021":60,"2022":56,"2023":69,"2024":47,"2025":52}},{"id":"RJC","name":"South Warwickshire University NHS Foundation Trust","ranks":{"2021":11,"2022":6,"2023":5,"2024":1,"2025":5}},{"id":"RJE","name":"University Hospitals of North Midlands NHS Trust","ranks":{"2021":76,"2022":84,"2023":70,"2024":58,"2025":74}},{"id":"RJL","name":"Northern Lincolnshire and Goole NHS Foundation Trust","ranks":{"2021":106,"2022":102,"2023":99,"2024":110,"2025":102}},{"id":"RJN","name":"East Cheshire NHS Trust","ranks":{"2021":48,"2022":34,"2023":59,"2024":38,"2025":51}},{"id":"RJR","name":"Countess of Chester Hospital NHS Foundation Trust","ranks":{"2021":107,"2022":107,"2023":112,"2024":106,"2025":116}},{"id":"RJZ","name":"King's College Hospital NHS Foundation Trust","ranks":{"2021":71,"2022":73,"2023":102,"2024":98,"2025":71}},{"id":"RK5","name":"Sherwood Forest Hospitals NHS Foundation Trust","ranks":{"2021":3,"2022":5,"2023":1,"2024":12,"2025":66}},{"id":"RK9","name":"University Hospitals Plymouth NHS Trust","ranks":{"2021":85,"2022":86,"2023":78,"2024":80,"2025":80}},{"id":"RKB","name":"University Hospitals Coventry and Warwickshire NHS Trust","ranks":{"2021":47,"2022":32,"2023":64,"2024":61,"2025":62}},{"id":"RKE","name":"Whittington Health NHS Trust","ranks":{"2021":46,"2022":53,"2023":45,"2024":31,"2025":16}},{"id":"RL4","name":"The Royal Wolverhampton NHS Trust","ranks":{"2021":22,"2022":31,"2023":46,"2024":81,"2025":110}},{"id":"RLQ","name":"Wye Valley NHS Trust","ranks":{"2021":23,"2022":38,"2023":30,"2024":24,"2025":14}},{"id":"RLT","name":"George Eliot Hospital NHS Trust","ranks":{"2021":56,"2022":66,"2023":50,"2024":21,"2025":23}},{"id":"RM1","name":"Norfolk and Norwich University Hospitals NHS Foundation Trust","ranks":{"2021":108,"2022":112,"2023":114,"2024":112,"2025":119}},{"id":"RM3","name":"Northern Care Alliance NHS Foundation Trust","ranks":{"2021":null,"2022":71,"2023":82,"2024":89,"2025":79}},{"id":"RMC","name":"Bolton NHS Foundation Trust","ranks":{"2021":14,"2022":18,"2023":51,"2024":46,"2025":95}},{"id":"RMP","name":"Tameside and Glossop Integrated Care NHS Foundation Trust","ranks":{"2021":96,"2022":52,"2023":81,"2024":73,"2025":73}},{"id":"RN3","name":"Great Western Hospitals NHS Foundation Trust","ranks":{"2021":82,"2022":70,"2023":63,"2024":64,"2025":53}},{"id":"RN5","name":"Hampshire Hospitals NHS Foundation Trust","ranks":{"2021":43,"2022":46,"2023":66,"2024":41,"2025":32}},{"id":"RN7","name":"Dartford and Gravesham NHS Trust","ranks":{"2021":29,"2022":42,"2023":58,"2024":67,"2025":46}},{"id":"RNA","name":"The Dudley Group NHS Foundation Trust","ranks":{"2021":69,"2022":62,"2023":71,"2024":82,"2025":101}},{"id":"RNN","name":"North Cumbria Integrated Care NHS Foundation Trust","ranks":{"2021":102,"2022":98,"2023":101,"2024":94,"2025":100}},{"id":"RNQ","name":"Kettering General Hospital NHS Foundation Trust","ranks":{"2021":98,"2022":108,"2023":108,"2024":109,"2025":104}},{"id":"RNS","name":"Northampton General Hospital NHS Trust","ranks":{"2021":75,"2022":87,"2023":72,"2024":76,"2025":86}},{"id":"RNZ","name":"Salisbury NHS Foundation Trust","ranks":{"2021":59,"2022":72,"2023":42,"2024":18,"2025":35}},{"id":"RP5","name":"Doncaster and Bassetlaw Teaching Hospitals NHS Foundation Trust","ranks":{"2021":68,"2022":59,"2023":47,"2024":78,"2025":70}},{"id":"RPA","name":"Medway NHS Foundation Trust","ranks":{"2021":97,"2022":83,"2023":100,"2024":79,"2025":97}},{"id":"RQ3","name":"Birmingham Women's and Children's NHS Foundation Trust","ranks":{"2021":null,"2022":null,"2023":null,"2024":null,"2025":34}},{"id":"RQM","name":"Chelsea and Westminster Hospital NHS Foundation Trust","ranks":{"2021":24,"2022":20,"2023":14,"2024":7,"2025":9}},{"id":"RQW","name":"The Princess Alexandra Hospital NHS Trust","ranks":{"2021":95,"2022":101,"2023":93,"2024":99,"2025":85}},{"id":"RQX","name":"Homerton Healthcare NHS Foundation Trust","ranks":{"2021":13,"2022":28,"2023":40,"2024":35,"2025":20}},{"id":"RR7","name":"Gateshead Health NHS Foundation Trust","ranks":{"2021":40,"2022":22,"2023":32,"2024":59,"2025":103}},{"id":"RR8","name":"Leeds Teaching Hospitals NHS Trust","ranks":{"2021":32,"2022":44,"2023":28,"2024":45,"2025":68}},{"id":"RRF","name":"Wrightington, Wigan and Leigh Teaching Hospitals NHS Foundation Trust","ranks":{"2021":25,"2022":35,"2023":54,"2024":75,"2025":63}},{"id":"RRK","name":"University Hospitals Birmingham NHS Foundation Trust","ranks":{"2021":100,"2022":99,"2023":107,"2024":93,"2025":78}},{"id":"RRV","name":"University College London Hospitals NHS Foundation Trust","ranks":{"2021":9,"2022":2,"2023":2,"2024":3,"2025":1}},{"id":"RTD","name":"The Newcastle upon Tyne Hospitals NHS Foundation Trust","ranks":{"2021":33,"2022":26,"2023":83,"2024":60,"2025":67}},{"id":"RTE","name":"Gloucestershire Hospitals NHS Foundation Trust","ranks":{"2021":93,"2022":110,"2023":111,"2024":103,"2025":107}},{"id":"RTF","name":"Northumbria Healthcare NHS Foundation Trust","ranks":{"2021":1,"2022":4,"2023":4,"2024":10,"2025":6}},{"id":"RTG","name":"University Hospitals of Derby and Burton NHS Foundation Trust","ranks":{"2021":51,"2022":49,"2023":73,"2024":70,"2025":90}},{"id":"RTH","name":"Oxford University Hospitals NHS Foundation Trust","ranks":{"2021":20,"2022":14,"2023":17,"2024":32,"2025":39}},{"id":"RTK","name":"Ashford and St Peter's Hospitals NHS Foundation Trust","ranks":{"2021":19,"2022":25,"2023":39,"2024":28,"2025":17}},{"id":"RTP","name":"Surrey and Sussex Healthcare NHS Trust","ranks":{"2021":2,"2022":24,"2023":33,"2024":56,"2025":42}},{"id":"RTR","name":"South Tees Hospitals NHS Foundation Trust","ranks":{"2021":38,"2022":47,"2023":60,"2024":72,"2025":88}},{"id":"RTX","name":"University Hospitals of Morecambe Bay NHS Foundation Trust","ranks":{"2021":null,"2022":null,"2023":null,"2024":null,"2025":105}},{"id":"RVJ","name":"North Bristol NHS Trust","ranks":{"2021":49,"2022":45,"2023":16,"2024":19,"2025":11}},{"id":"RVR","name":"Epsom and St Helier University Hospitals NHS Trust","ranks":{"2021":54,"2022":54,"2023":52,"2024":39,"2025":54}},{"id":"RVV","name":"East Kent Hospitals University NHS Foundation Trust","ranks":{"2021":105,"2022":105,"2023":115,"2024":113,"2025":118}},{"id":"RVW","name":"North Tees and Hartlepool NHS Foundation Trust","ranks":{"2021":35,"2022":13,"2023":35,"2024":50,"2025":60}},{"id":"RWA","name":"Hull University Teaching Hospitals NHS Trust","ranks":{"2021":66,"2022":103,"2023":98,"2024":108,"2025":109}},{"id":"RWD","name":"United Lincolnshire Teaching Hospitals NHS Trust","ranks":{"2021":109,"2022":100,"2023":109,"2024":97,"2025":108}},{"id":"RWE","name":"University Hospitals of Leicester NHS Trust","ranks":{"2021":67,"2022":61,"2023":31,"2024":26,"2025":37}},{"id":"RWF","name":"Maidstone and Tunbridge Wells NHS Trust","ranks":{"2021":31,"2022":30,"2023":15,"2024":9,"2025":30}},{"id":"RWG","name":"West Hertfordshire Teaching Hospitals NHS Trust","ranks":{"2021":64,"2022":77,"2023":86,"2024":65,"2025":44}},{"id":"RWH","name":"East and North Hertfordshire Teaching NHS Trust","ranks":{"2021":57,"2022":69,"2023":75,"2024":49,"2025":49}},{"id":"RWJ","name":"Stockport NHS Foundation Trust","ranks":{"2021":63,"2022":63,"2023":48,"2024":53,"2025":38}},{"id":"RWP","name":"Worcestershire Acute Hospitals NHS Trust","ranks":{"2021":72,"2022":88,"2023":103,"2024":63,"2025":43}},{"id":"RWW","name":"Warrington and Halton Teaching Hospitals NHS Foundation Trust","ranks":{"2021":36,"2022":58,"2023":36,"2024":43,"2025":77}},{"id":"RWY","name":"Calderdale and Huddersfield NHS Foundation Trust","ranks":{"2021":74,"2022":55,"2023":41,"2024":57,"2025":28}},{"id":"RX1","name":"Nottingham University Hospitals NHS Trust","ranks":{"2021":77,"2022":79,"2023":76,"2024":90,"2025":83}},{"id":"RXC","name":"East Sussex Healthcare NHS Trust","ranks":{"2021":53,"2022":80,"2023":77,"2024":85,"2025":75}},{"id":"RXF","name":"Mid Yorkshire Teaching NHS Trust","ranks":{"2021":88,"2022":91,"2023":106,"2024":102,"2025":91}},{"id":"RXK","name":"Sandwell and West Birmingham Hospitals NHS Trust","ranks":{"2021":86,"2022":89,"2023":91,"2024":77,"2025":99}},{"id":"RXL","name":"Blackpool Teaching Hospitals NHS Foundation Trust","ranks":{"2021":null,"2022":null,"2023":null,"2024":null,"2025":112}},{"id":"RXN","name":"Lancashire Teaching Hospitals NHS Foundation Trust","ranks":{"2021":58,"2022":39,"2023":57,"2024":91,"2025":98}},{"id":"RXP","name":"County Durham and Darlington NHS Foundation Trust","ranks":{"2021":87,"2022":94,"2023":87,"2024":86,"2025":93}},{"id":"RXQ","name":"Buckinghamshire Healthcare NHS Trust","ranks":{"2021":45,"2022":17,"2023":26,"2024":23,"2025":19}},{"id":"RXR","name":"East Lancashire Hospitals NHS Trust","ranks":{"2021":null,"2022":null,"2023":null,"2024":null,"2025":114}},{"id":"RXW","name":"The Shrewsbury and Telford Hospital NHS Trust","ranks":{"2021":110,"2022":109,"2023":105,"2024":95,"2025":94}},{"id":"RYJ","name":"Imperial College Healthcare NHS Trust","ranks":{"2021":34,"2022":15,"2023":19,"2024":14,"2025":12}},{"id":"RYR","name":"University Hospitals Sussex NHS Foundation Trust","ranks":{"2021":89,"2022":93,"2023":97,"2024":96,"2025":72}}];
+var climberIds = ["RCD", "RFR", "RWY", "RVJ", "RAE", "RF4", "RLT", "RAS", "RKE", "RWE"];
+var fallerIds = ["RWA", "RTR", "RHM", "RK5", "RR7", "RCF", "R1F1", "RGR", "RMC", "RL4"];
+var climberColours = ["#1b9e77", "#66a61e", "#7570b3", "#e7298a", "#d95f02", "#a6761d", "#377eb8", "#4daf4a", "#984ea3", "#ff7f00"];
+var fallerColours = ["#e41a1c", "#b2182b", "#d6604d", "#f4a582", "#c51b7d", "#de77ae", "#8c510a", "#bf812d", "#542788", "#998ec3"];
+</script>
+<script>
+(function() {
+  var YEARS = ['2021','2022','2023','2024','2025'];
+
+  // Max rank across all years
+  var maxRank = 0;
+  allTrusts.forEach(function(t) {
+    YEARS.forEach(function(y) { if (t.ranks[y] && t.ranks[y] > maxRank) maxRank = t.ranks[y]; });
+  });
+
+  // Build lookup
+  var climberSet = {};
+  climberIds.forEach(function(id, i) { climberSet[id] = {idx: i, colour: climberColours[i]}; });
+  var fallerSet = {};
+  fallerIds.forEach(function(id, i) { fallerSet[id] = {idx: i, colour: fallerColours[i]}; });
+
+  var canvas = document.getElementById('chart');
+  var ctx = canvas.getContext('2d');
+  var tooltip = document.getElementById('tooltip');
+
+  var dpr = window.devicePixelRatio || 1;
+  var W = 1100, H = 700;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(dpr, dpr);
+
+  var pad = { top: 30, right: 220, bottom: 40, left: 55 };
+  var plotW = W - pad.left - pad.right;
+  var plotH = H - pad.top - pad.bottom;
+
+  function yPos(rank) { return pad.top + ((rank - 1) / (maxRank - 1)) * plotH; }
+  function xPos(i) { return pad.left + (i / (YEARS.length - 1)) * plotW; }
+
+  var highlightId = null;
+
+  function shortName(name) {
+    var s = name.replace(/ NHS.*$/, '').replace(/ Foundation Trust$/, '').replace(/ University Hospitals?$/, '');
+    return s.length > 28 ? s.substring(0, 26) + '...' : s;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid lines for rank milestones
+    ctx.strokeStyle = '#f0f0f0'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#aaa'; ctx.font = '11px Segoe UI, Arial, sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120].forEach(function(r) {
+      if (r > maxRank) return;
+      var y = Math.round(yPos(r)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+      ctx.fillText(r, pad.left - 8, yPos(r));
+    });
+
+    // Year labels
+    ctx.fillStyle = '#333'; ctx.font = 'bold 13px Segoe UI, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    YEARS.forEach(function(y, i) { ctx.fillText(y, xPos(i), H - pad.bottom + 10); });
+
+    // Y-axis label
+    ctx.save();
+    ctx.font = '12px Segoe UI, Arial, sans-serif';
+    ctx.fillStyle = '#666'; ctx.textAlign = 'center';
+    ctx.translate(14, pad.top + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Rank (1 = highest engagement)', 0, 0);
+    ctx.restore();
+
+    // Draw background lines
+    allTrusts.forEach(function(t) {
+      if (climberSet[t.id] || fallerSet[t.id]) return;
+      var isThis = highlightId === t.id;
+      var alpha = isThis ? 0.9 : (highlightId ? 0.03 : 0.08);
+      ctx.strokeStyle = isThis ? '#333' : '#999';
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = isThis ? 3 : 0.8;
+      ctx.beginPath();
+      var started = false;
+      YEARS.forEach(function(y, i) {
+        if (!t.ranks[y]) { started = false; return; }
+        if (!started) { ctx.moveTo(xPos(i), yPos(t.ranks[y])); started = true; }
+        else ctx.lineTo(xPos(i), yPos(t.ranks[y]));
+      });
+      ctx.stroke();
+
+      // End label for highlighted background trust
+      if (isThis && t.ranks['2025']) {
+        ctx.fillStyle = '#333';
+        ctx.font = 'bold 10px Segoe UI, Arial, sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(shortName(t.name), xPos(4) + 8, yPos(t.ranks['2025']));
+      }
+    });
+
+    // Draw highlighted lines (climbers then fallers)
+    function drawGroup(ids, colourSet) {
+      ids.forEach(function(id) {
+        var t = allTrusts.find(function(tr) { return tr.id === id; });
+        if (!t) return;
+        var info = colourSet[id];
+        var isHigh = (highlightId === id);
+        var alpha = highlightId === null ? 0.8 : (isHigh ? 1.0 : 0.15);
+
+        ctx.strokeStyle = info.colour;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = isHigh ? 4.5 : 2.2;
+        ctx.beginPath();
+        var started = false;
+        YEARS.forEach(function(y, i) {
+          if (!t.ranks[y]) { started = false; return; }
+          if (!started) { ctx.moveTo(xPos(i), yPos(t.ranks[y])); started = true; }
+          else ctx.lineTo(xPos(i), yPos(t.ranks[y]));
+        });
+        ctx.stroke();
+
+        // Dots
+        YEARS.forEach(function(y, i) {
+          if (!t.ranks[y]) return;
+          ctx.fillStyle = info.colour;
+          ctx.beginPath();
+          ctx.arc(xPos(i), yPos(t.ranks[y]), isHigh ? 5 : 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // End label (2025 rank)
+        if (t.ranks['2025']) {
+          ctx.globalAlpha = highlightId === null ? 0.85 : (isHigh ? 1.0 : 0.15);
+          ctx.font = (isHigh ? 'bold ' : '') + '10px Segoe UI, Arial, sans-serif';
+          ctx.fillStyle = info.colour;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(shortName(t.name), xPos(4) + 8, yPos(t.ranks['2025']));
+        }
+
+        // Rank labels on highlighted line
+        if (isHigh) {
+          ctx.font = 'bold 11px Segoe UI, Arial, sans-serif';
+          ctx.fillStyle = info.colour;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          YEARS.forEach(function(y, i) {
+            if (!t.ranks[y]) return;
+            ctx.fillText('#' + t.ranks[y], xPos(i), yPos(t.ranks[y]) - 8);
+          });
+        }
+      });
+    }
+
+    drawGroup(climberIds, climberSet);
+    drawGroup(fallerIds, fallerSet);
+
+    ctx.globalAlpha = 1.0;
+  }
+
+  // Legend
+  function buildLegend(containerId, ids, colourSet) {
+    var el = document.getElementById(containerId);
+    ids.forEach(function(id) {
+      var t = allTrusts.find(function(tr) { return tr.id === id; });
+      if (!t) return;
+      var info = colourSet[id];
+      var r21 = t.ranks['2021'];
+      var r25 = t.ranks['2025'];
+      var change = (r21 && r25) ? r21 - r25 : 0;
+      var arrow = change > 0 ? '\u25B2' + change : '\u25BC' + Math.abs(change);
+      var item = document.createElement('div');
+      item.className = 'legend-item';
+      item.innerHTML = '<div class="legend-swatch" style="background:' + info.colour + '"></div>' +
+        shortName(t.name) +
+        ' <span style="font-weight:600;color:' + info.colour + '">' + arrow + '</span>';
+      item.addEventListener('mouseenter', function() { highlightId = id; draw(); });
+      item.addEventListener('mouseleave', function() { highlightId = null; draw(); });
+      el.appendChild(item);
+    });
+  }
+  buildLegend('legend-climbers', climberIds, climberSet);
+  buildLegend('legend-fallers', fallerIds, fallerSet);
+
+  // Canvas hover
+  canvas.addEventListener('mousemove', function(e) {
+    var rect = canvas.getBoundingClientRect();
+    var mx = e.clientX - rect.left;
+    var my = e.clientY - rect.top;
+
+    var closest = null, closestDist = 18;
+    allTrusts.forEach(function(t) {
+      YEARS.forEach(function(y, i) {
+        if (!t.ranks[y]) return;
+        var dx = mx - xPos(i), dy = my - yPos(t.ranks[y]);
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d < closestDist) { closestDist = d; closest = t; }
+      });
+    });
+
+    var newId = closest ? closest.id : null;
+    if (newId !== highlightId) {
+      highlightId = newId;
+      draw();
+    }
+
+    if (closest) {
+      var html = '<div style="font-weight:700;margin-bottom:2px;">' + closest.name + '</div>';
+      html += '<table style="border-collapse:collapse;font-size:11px">';
+      YEARS.forEach(function(y) {
+        if (!closest.ranks[y]) return;
+        html += '<tr><td style="padding:1px 8px 1px 0;color:#666">' + y + '</td>';
+        html += '<td style="padding:1px 0;font-weight:600">Rank ' + closest.ranks[y] + '</td></tr>';
+      });
+      html += '</table>';
+      if (closest.ranks['2021'] && closest.ranks['2025']) {
+        var ch = closest.ranks['2021'] - closest.ranks['2025'];
+        var col = ch > 0 ? '#1b7a3f' : (ch < 0 ? '#c0392b' : '#666');
+        var label = ch > 0 ? '\u25B2 Climbed ' + ch : (ch < 0 ? '\u25BC Fell ' + Math.abs(ch) : 'No change');
+        html += '<div style="margin-top:4px;font-weight:700;color:' + col + '">' + label + ' places</div>';
+      }
+      tooltip.innerHTML = html;
+      tooltip.style.display = 'block';
+      var tx = mx + 16, ty = my - 10;
+      if (tx + 320 > W) tx = mx - 330;
+      if (ty < 0) ty = 10;
+      tooltip.style.left = tx + 'px';
+      tooltip.style.top = ty + 'px';
+    } else {
+      tooltip.style.display = 'none';
+    }
+  });
+
+  canvas.addEventListener('mouseleave', function() {
+    highlightId = null;
+    tooltip.style.display = 'none';
+    draw();
+  });
+
+  draw();
+})();
+</script>
+</body>
+</html>
